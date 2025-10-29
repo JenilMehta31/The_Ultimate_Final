@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment - Railway Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">🚂 RailBook</h1>
+      <div class="nav-links">
+        <span>Welcome, <%= user.email %></span>
+        <a href="/logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="payment-container">
+      <h2>Payment Details</h2>
+      <p style="color: #7f8c8d; margin-bottom: 1.5rem;">Complete your payment to confirm your booking</p>
+
+      <div style="background: #f0f7ff; border-left: 4px solid #3498db; padding: 1rem; border-radius: 5px; margin-bottom: 2rem;">
+        <p><strong>Total Amount Due:</strong> <span style="font-size: 1.5rem; color: #3498db;">₹<%= totalAmount %></span></p>
+        <p style="margin-top: 0.5rem; color: #7f8c8d; font-size: 0.9rem;">Booking ID: #<%= bookingId %></p>
+      </div>
+
+      <form id="paymentForm">
+        <div class="form-group">
+          <label for="paymentMethod">Select Payment Method: <span style="color: #e74c3c;">*</span></label>
+          <select id="paymentMethod" name="paymentMethod" required onchange="updatePaymentFields()">
+            <option value="">-- Choose Payment Method --</option>
+            <option value="credit_card">Credit Card</option>
+            <option value="debit_card">Debit Card</option>
+            <option value="upi">UPI</option>
+            <option value="net_banking">Net Banking</option>
+          </select>
+        </div>
+
+        <!-- Credit Card / Debit Card Fields -->
+        <div id="cardDetails" style="display: none; background: #f8f9fa; padding: 1.5rem; border-radius: 8px;">
+          <h4 style="margin-bottom: 1rem; color: #2c3e50;">Card Details</h4>
+          
+          <div class="form-group">
+            <label for="cardName">Cardholder Name:</label>
+            <input type="text" id="cardName" placeholder="Full name as on card">
+          </div>
+
+          <div class="form-group">
+            <label for="cardNumber">Card Number:</label>
+            <input 
+              type="text" 
+              id="cardNumber" 
+              placeholder="1234 5678 9012 3456" 
+              maxlength="19"
+              placeholder="Enter 16-digit card number"
+            >
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label for="cardExpiry">Expiry Date:</label>
+              <input 
+                type="text" 
+                id="cardExpiry" 
+                placeholder="MM/YY" 
+                maxlength="5"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="cardCVV">CVV:</label>
+              <input 
+                type="text" 
+                id="cardCVV" 
+                placeholder="123" 
+                maxlength="3"
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- UPI Fields -->
+        <div id="upiDetails" style="display: none; background: #f8f9fa; padding: 1.5rem; border-radius: 8px;">
+          <h4 style="margin-bottom: 1rem; color: #2c3e50;">UPI Payment</h4>
+          
+          <div class="form-group">
+            <label for="upiId">UPI ID:</label>
+            <input 
+              type="text" 
+              id="upiId" 
+              placeholder="yourname@upi"
+            >
+          </div>
+
+          <p style="color: #7f8c8d; font-size: 0.9rem;">You will be redirected to your UPI app to complete the payment</p>
+        </div>
+
+        <!-- Net Banking Fields -->
+        <div id="netBankingDetails" style="display: none; background: #f8f9fa; padding: 1.5rem; border-radius: 8px;">
+          <h4 style="margin-bottom: 1rem; color: #2c3e50;">Net Banking</h4>
+          
+          <div class="form-group">
+            <label for="bankName">Select Bank:</label>
+            <select id="bankName">
+              <option value="">-- Choose Your Bank --</option>
+              <option value="HDFC">HDFC Bank</option>
+              <option value="ICICI">ICICI Bank</option>
+              <option value="SBI">State Bank of India</option>
+              <option value="Axis">Axis Bank</option>
+              <option value="PNB">Punjab National Bank</option>
+              <option value="BOB">Bank of Baroda</option>
+            </select>
+          </div>
+
+          <p style="color: #7f8c8d; font-size: 0.9rem;">You will be redirected to your bank's website to complete the payment</p>
+        </div>
+
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 1rem; border-radius: 5px; margin: 2rem 0;">
+          <strong>Security Information:</strong>
+          <p style="margin-top: 0.5rem; font-size: 0.9rem;">Your payment is secure and encrypted. We do not store card details.</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;">Pay ₹<%= totalAmount %></button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem;">
+        <a href="/search" style="color: #3498db; text-decoration: none;">← Back to Train Search</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const bookingId = '<%= bookingId %>';
+    const totalAmount = <%= totalAmount %>;
+
+    function updatePaymentFields() {
+      const method = document.getElementById('paymentMethod').value;
+      document.getElementById('cardDetails').style.display = 
+        (method === 'credit_card' || method === 'debit_card') ? 'block' : 'none';
+      document.getElementById('upiDetails').style.display = 
+        method === 'upi' ? 'block' : 'none';
+      document.getElementById('netBankingDetails').style.display = 
+        method === 'net_banking' ? 'block' : 'none';
+    }
+
+    function validateCardNumber(num) {
+      return num.replace(/\s/g, '').length === 16;
+    }
+
+    function validateCVV(cvv) {
+      return cvv.length === 3;
+    }
+
+    document.getElementById('cardNumber').addEventListener('input', function() {
+      this.value = this.value.replace(/\D/g, '').replace(/(\d{4})/g, '$1 ').trim();
+    });
+
+    document.getElementById('cardCVV').addEventListener('input', function() {
+      this.value = this.value.replace(/\D/g, '');
+    });
+
+    document.getElementById('cardExpiry').addEventListener('input', function() {
+      let value = this.value.replace(/\D/g, '');
+      if (value.length >= 2) {
+        value = value.substring(0, 2) + '/' + value.substring(2, 4);
+      }
+      this.value = value;
+    });
+
+    document.getElementById('paymentForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const method = document.getElementById('paymentMethod').value;
+
+      if (!method) {
+        alert('Please select a payment method');
+        return;
+      }
+
+      if (method === 'credit_card' || method === 'debit_card') {
+        const cardNumber = document.getElementById('cardNumber').value;
+        const cardCVV = document.getElementById('cardCVV').value;
+        const cardName = document.getElementById('cardName').value;
+        const cardExpiry = document.getElementById('cardExpiry').value;
+
+        if (!cardNumber || !cardCVV || !cardName || !cardExpiry) {
+          alert('Please fill all card details');
+          return;
+        }
+
+        if (!validateCardNumber(cardNumber)) {
+          alert('Invalid card number');
+          return;
+        }
+
+        if (!validateCVV(cardCVV)) {
+          alert('Invalid CVV');
+          return;
+        }
+      } else if (method === 'upi') {
+        const upiId = document.getElementById('upiId').value;
+        if (!upiId) {
+          alert('Please enter UPI ID');
+          return;
+        }
+      } else if (method === 'net_banking') {
+        const bankName = document.getElementById('bankName').value;
+        if (!bankName) {
+          alert('Please select a bank');
+          return;
+        }
+      }
+
+      processPayment(method);
+    });
+
+    function processPayment(paymentMethod) {
+      const button = document.querySelector('button[type="submit"]');
+      button.disabled = true;
+      button.textContent = 'Processing...';
+
+      fetch('/process-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          bookingId, 
+          paymentMethod, 
+          amount: totalAmount 
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          window.location.href = `/confirmation/${bookingId}`;
+        } else {
+          alert('Payment failed: ' + (data.error || 'Unknown error'));
+          button.disabled = false;
+          button.textContent = 'Pay ₹' + totalAmount;
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Error processing payment: ' + err.message);
+        button.disabled = false;
+        button.textContent = 'Pay ₹' + totalAmount;
+      });
+    }
+  </script>
+</body>
+</html>

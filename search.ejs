@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Train Schedule - Railway Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .custom-select {
+      position: relative;
+    }
+    .custom-select select {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 1rem;
+      background: white;
+      cursor: pointer;
+    }
+    .custom-select select:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+    .coach-classes {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+    .coach-option {
+      background: white;
+      padding: 0.75rem;
+      border-radius: 6px;
+      border: 2px solid #e0e0e0;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+    }
+    .coach-option:hover {
+      border-color: #3498db;
+      transform: translateY(-2px);
+      box-shadow: 0 2px 8px rgba(52, 152, 219, 0.2);
+    }
+    .coach-option.selected {
+      border-color: #3498db;
+      background: #e3f2fd;
+    }
+    .coach-name {
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 0.25rem;
+    }
+    .coach-full-name {
+      font-size: 0.75rem;
+      color: #7f8c8d;
+      margin-bottom: 0.5rem;
+    }
+    .coach-price {
+      font-size: 0.9rem;
+      color: #27ae60;
+      font-weight: 600;
+    }
+    .coach-available {
+      font-size: 0.75rem;
+      color: #7f8c8d;
+      margin-top: 0.25rem;
+    }
+    .price-badge {
+      display: inline-block;
+      background: #27ae60;
+      color: white;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      margin-left: 0.5rem;
+    }
+    .discount-badge {
+      background: #e74c3c;
+      color: white;
+      padding: 0.25rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      margin-left: 0.5rem;
+    }
+    .original-price {
+      text-decoration: line-through;
+      color: #95a5a6;
+      font-size: 0.9rem;
+    }
+    .no-seats {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #f0f0f0;
+    }
+    .no-seats:hover {
+      transform: none;
+      border-color: #e0e0e0;
+    }
+    @media (max-width: 768px) {
+      .coach-classes {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">🚂 RailBook</h1>
+      <div class="nav-links">
+        <span>Welcome, <%= user.email %></span>
+        <a href="/logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="search-filter">
+      <h3>Search Trains</h3>
+      <form id="modifySearchForm">
+        <div class="form-group custom-select">
+          <label for="from">From:</label>
+          <select id="from" name="from" required>
+            <option value="">-- Loading stations... --</option>
+          </select>
+        </div>
+
+        <div class="form-group custom-select">
+          <label for="to">To:</label>
+          <select id="to" name="to" required>
+            <option value="">-- Loading stations... --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="date">Date:</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="searchTrains()">Search</button>
+      </form>
+    </div>
+
+    <div class="trains-list">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3>Available Trains</h3>
+        <div style="background: #e3f2fd; padding: 0.5rem 1rem; border-radius: 5px; font-size: 0.9rem;">
+          <strong>💡 Tip:</strong> Choose your preferred coach class!
+        </div>
+      </div>
+      <div id="trainResults" class="train-results">
+        <p style="text-align: center; color: #7f8c8d;">Search for trains to see available options</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let stations = [];
+
+    // Add this helper function at the top of the script section
+function formatDate(dateString) {
+  const date = new Date(dateString);
+  const options = { day: 'numeric', month: 'short', year: 'numeric' };
+  return date.toLocaleDateString('en-IN', options);
+}
+
+    // Load stations on page load
+    window.addEventListener('load', function() {
+      fetch('/api/stations')
+        .then(res => res.json())
+        .then(data => {
+          stations = data;
+          populateStationDropdowns();
+        })
+        .catch(err => {
+          console.error('Error loading stations:', err);
+          alert('Failed to load stations');
+        });
+      
+      document.getElementById('date').min = new Date().toISOString().split('T')[0];
+    });
+
+    function populateStationDropdowns() {
+      const fromSelect = document.getElementById('from');
+      const toSelect = document.getElementById('to');
+      
+      fromSelect.innerHTML = '<option value="">-- Select Departure Station --</option>';
+      toSelect.innerHTML = '<option value="">-- Select Destination Station --</option>';
+      
+      stations.forEach(station => {
+        const option1 = document.createElement('option');
+        option1.value = station;
+        option1.textContent = station;
+        fromSelect.appendChild(option1);
+        
+        const option2 = document.createElement('option');
+        option2.value = station;
+        option2.textContent = station;
+        toSelect.appendChild(option2);
+      });
+    }
+
+    function searchTrains() {
+      const from = document.getElementById('from').value;
+      const to = document.getElementById('to').value;
+      const date = document.getElementById('date').value;
+
+      if (!from || !to || !date) {
+        alert('Please fill all fields');
+        return;
+      }
+
+      if (from === to) {
+        alert('From and To stations cannot be same');
+        return;
+      }
+
+      const resultsDiv = document.getElementById('trainResults');
+      resultsDiv.innerHTML = '<p style="text-align: center; color: #7f8c8d;">Searching trains...</p>';
+
+      fetch('/search-trains', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to, date })
+      })
+      .then(res => res.json())
+      .then(trains => {
+        displayTrains(trains, date);
+      })
+      .catch(err => {
+        console.error('Search error:', err);
+        resultsDiv.innerHTML = '<p style="color: #e74c3c;">Error loading trains: ' + err.message + '</p>';
+      });
+    }
+
+    function displayTrains(trains, date) {
+      const resultsDiv = document.getElementById('trainResults');
+      resultsDiv.innerHTML = '';
+
+      if (trains.length === 0) {
+        resultsDiv.innerHTML = '<p style="text-align: center; color: #7f8c8d;">No trains found for this route on this date.</p>';
+        return;
+      }
+
+      trains.forEach(train => {
+        const trainCard = document.createElement('div');
+        trainCard.style.cssText = 'background: white; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.1);';
+        
+        trainCard.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+            <div>
+              <h4 style="color: #2c3e50; margin-bottom: 0.5rem; font-size: 1.3rem;">${train.train_name}</h4>
+              <p style="color: #7f8c8d; font-size: 0.9rem;">Train #${train.train_number}</p>
+            </div>
+            <div style="text-align: right;">
+              <p style="color: #7f8c8d; font-size: 0.85rem; margin-bottom: 0.25rem;">Distance</p>
+              <p style="color: #2c3e50; font-weight: 600; font-size: 1.1rem;">${train.distance} km</p>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+  <div>
+    <p style="color: #7f8c8d; font-size: 0.85rem; margin-bottom: 0.25rem;">DEPARTURE</p>
+    <p style="color: #2c3e50; font-weight: 600; font-size: 1.2rem;">${train.departure_time}</p>
+    <p style="color: #3498db; font-size: 0.9rem;">${train.from_station}</p>
+    <p style="color: #95a5a6; font-size: 0.8rem;">${formatDate(date)}</p>
+  </div>
+  
+  <div style="text-align: center; color: #7f8c8d;">
+    <p style="font-size: 0.85rem; margin-bottom: 0.25rem;">Duration</p>
+    <p style="font-weight: 600; color: #2c3e50; font-size: 1.1rem;">${train.duration}</p>
+    ${train.isMultiDay ? `
+      <span style="background: #fff3cd; color: #856404; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.75rem; display: inline-block; margin-top: 0.5rem; font-weight: 600;">
+        +${train.daysLater} day${train.daysLater > 1 ? 's' : ''}
+      </span>
+    ` : ''}
+    <div style="height: 2px; background: #3498db; margin: 0.5rem 0;"></div>
+  </div>
+  
+  <div style="text-align: right;">
+    <p style="color: #7f8c8d; font-size: 0.85rem; margin-bottom: 0.25rem;">ARRIVAL</p>
+    <p style="color: #2c3e50; font-weight: 600; font-size: 1.2rem;">${train.arrival_time}</p>
+    <p style="color: #3498db; font-size: 0.9rem;">${train.to_station}</p>
+    <p style="color: ${train.isMultiDay ? '#e67e22' : '#95a5a6'}; font-size: 0.8rem; font-weight: ${train.isMultiDay ? '600' : 'normal'};">
+      ${formatDate(train.arrival_date)}
+      ${train.isMultiDay ? ' ' : ''}
+    </p>
+  </div>
+</div>
+
+
+          <div>
+            <p style="font-weight: 600; color: #2c3e50; margin-bottom: 0.75rem;">Select Coach Class:</p>
+            <div class="coach-classes" id="coaches-${train.id}">
+              ${generateCoachOptions(train, date)}
+            </div>
+          </div>
+        `;
+        
+        resultsDiv.appendChild(trainCard);
+      });
+    }
+
+    function generateCoachOptions(train, date) {
+  const coachClasses = [
+    { code: '1AC', name: 'First AC', multiplier: 3, icon: '⭐' },
+    { code: '2AC', name: 'Second AC', multiplier: 2, icon: '🌟' },
+    { code: '3AC', name: 'Third AC', multiplier: 1.5, icon: '✨' },
+    { code: 'SL', name: 'Sleeper', multiplier: 1, icon: '🛏️' },
+    { code: 'General', name: 'General', multiplier: 0.75, icon: '💺' }
+  ];
+
+  return coachClasses.map(coach => {
+    const classData = train.classes.find(c => c.coach_class === coach.code);
+    const available = classData ? classData.available_seats : 0;
+    const price = classData ? classData.price : Math.round(train.base_price * coach.multiplier);
+    const isAvailable = available > 0;
+
+    return `
+      <div class="coach-option ${!isAvailable ? 'no-seats' : ''}" 
+           onclick="${isAvailable ? `selectCoach('${train.id}', '${date}', '${train.from_station}', '${train.to_station}', '${coach.code}', ${train.from_order}, ${train.to_order}, ${price})` : 'void(0)'}">
+        <div class="coach-name">${coach.icon} ${coach.code}</div>
+        <div class="coach-full-name">${coach.name}</div>
+        <div class="coach-price">₹${price}</div>
+        <div class="coach-available">${isAvailable ? `${available} seats` : 'Sold Out'}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+    function selectCoach(trainId, date, fromStation, toStation, coachClass, fromOrder, toOrder, price) {
+  // IMPORTANT: Pass the price in URL to maintain consistency
+  window.location.href = `/seats/${trainId}/${date}/${encodeURIComponent(fromStation)}/${encodeURIComponent(toStation)}/${coachClass}/${price}`;
+}
+  </script>
+</body>
+</html>

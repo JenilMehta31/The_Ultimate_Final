@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seat Selection - Railway Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .coach-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-weight: 600;
+      margin-left: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">🚂 RailBook</h1>
+      <div class="nav-links">
+        <span>Welcome, <%= user.email %></span>
+        <a href="/logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div style="background: white; border-radius: 10px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="color: #2c3e50; margin: 0;">Seat Selection</h2>
+        <span class="coach-badge"><%= train.className %> (<%= train.selectedClass %>)</span>
+      </div>
+      
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; font-size: 0.9rem;">
+        <p><strong>Train:</strong> <%= train.train_name %> (<%= train.train_number %>)</p>
+        <p><strong>Journey:</strong> <%= fromStation %> → <%= toStation %></p>
+        <p><strong>Departure:</strong> <%= train.departure_time %> from <%= fromStation %></p>
+        <p><strong>Arrival:</strong> <%= train.arrival_time %> at <%= toStation %></p>
+        <p><strong>Distance:</strong> <%= train.distance %> km</p>
+        <p><strong>Price per Seat:</strong> ₹<%= train.price %></p>
+      </div>
+      <div style="background: #e3f2fd; padding: 1rem; border-radius: 5px; margin-top: 1rem; border-left: 4px solid #3498db;">
+        <strong>ℹ️ Coach Class:</strong> You're booking in <%= train.className %> class between <%= fromStation %> and <%= toStation %>. 
+      </div>
+    </div>
+
+    <div style="background: white; border-radius: 10px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+      <div class="seat-legend">
+        <span><span class="seat available"></span> Available</span>
+        <span><span class="seat booked"></span> Booked</span>
+        <span><span class="seat selected"></span> Selected</span>
+      </div>
+      
+      <div id="seatsGrid" class="seats-grid"></div>
+    </div>
+
+    <div class="seat-summary">
+      <h3>Booking Summary</h3>
+      <div style="margin: 1.5rem 0; padding: 1.5rem; background: #f8f9fa; border-radius: 8px;">
+        <p style="margin-bottom: 0.5rem;"><strong>Coach Class:</strong> <%= train.className %> (<%= train.selectedClass %>)</p>
+        <p style="margin-bottom: 0.5rem;"><strong>From:</strong> <%= fromStation %></p>
+        <p style="margin-bottom: 1rem;"><strong>To:</strong> <%= toStation %></p>
+        <p style="margin-bottom: 1rem;">
+          <strong>Selected Seats:</strong> 
+          <span id="selectedSeatsCount" style="font-size: 1.3rem; color: #3498db;">0</span>
+        </p>
+        <p style="margin-bottom: 1rem;">
+          <strong>Price per Seat:</strong> ₹<%= train.price %>
+        </p>
+        <p style="margin-bottom: 0; border-top: 1px solid #ddd; padding-top: 1rem;">
+          <strong>Total Price:</strong> 
+          <span id="totalPrice" style="font-size: 1.5rem; color: #27ae60; font-weight: bold;">₹0</span>
+        </p>
+      </div>
+      <div id="selectedSeatsList" style="margin-bottom: 1.5rem; padding: 1rem; background: #ecf0f1; border-radius: 8px; min-height: 50px;">
+        <strong>Seats:</strong> <span id="seatsListText" style="color: #7f8c8d;">None selected</span>
+      </div>
+      <button class="btn btn-primary" style="width: 100%; padding: 1rem;" onclick="proceedToPayment()">Proceed to Payment</button>
+      <a href="/search" class="btn btn-secondary" style="width: 100%; padding: 1rem; margin-top: 0.5rem;">Back to Train Search</a>
+    </div>
+  </div>
+
+  <script>
+    let selectedSeats = [];
+    const trainId = '<%= trainId %>';
+    const date = '<%= date %>';
+    const fromStation = '<%= fromStation %>';
+    const toStation = '<%= toStation %>';
+    const fromOrder = <%= fromOrder %>;
+    const toOrder = <%= toOrder %>;
+    const coachClass = '<%= train.selectedClass %>';
+    const pricePerSeat = <%= train.price %>;
+    const seats = <%- JSON.stringify(seats) %>;
+
+    function displaySeats() {
+      const grid = document.getElementById('seatsGrid');
+      grid.innerHTML = '';
+
+      seats.forEach(seat => {
+        const seatDiv = document.createElement('div');
+        seatDiv.className = 'seat ' + (seat.is_booked ? 'booked' : 'available');
+        seatDiv.textContent = seat.seat_number;
+        seatDiv.dataset.seatId = seat.id;
+        seatDiv.dataset.seatNumber = seat.seat_number;
+        
+        if (selectedSeats.some(s => s.id === seat.id)) {
+          seatDiv.classList.add('selected');
+        }
+        
+        if (!seat.is_booked) {
+          seatDiv.onclick = function() {
+            toggleSeat(seat.id, seat.seat_number);
+          };
+        }
+        grid.appendChild(seatDiv);
+      });
+    }
+
+    function toggleSeat(seatId, seatNumber) {
+      const index = selectedSeats.findIndex(s => s.id === seatId);
+      if (index > -1) {
+        selectedSeats.splice(index, 1);
+      } else {
+        selectedSeats.push({ id: seatId, number: seatNumber });
+      }
+      updateSummary();
+      displaySeats();
+    }
+
+    function updateSummary() {
+      document.getElementById('selectedSeatsCount').textContent = selectedSeats.length;
+      const totalPrice = selectedSeats.length * pricePerSeat;
+      document.getElementById('totalPrice').textContent = '₹' + totalPrice;
+      
+      if (selectedSeats.length > 0) {
+        const seatNumbers = selectedSeats.map(s => s.number).join(', ');
+        document.getElementById('seatsListText').textContent = seatNumbers;
+      } else {
+        document.getElementById('seatsListText').textContent = 'None selected';
+      }
+    }
+
+    // ===== REPLACE proceedToPayment function in seats.ejs =====
+
+// REPLACE the proceedToPayment function in your seats.ejs with this:
+
+function proceedToPayment() {
+  if (selectedSeats.length === 0) {
+    alert('Please select at least one seat');
+    return;
+  }
+
+  const seatIds = selectedSeats.map(s => s.id).join(',');
+  
+  // Log for debugging
+  console.log('Selected seats:', selectedSeats);
+  console.log('Seat IDs:', seatIds);
+  console.log('Price per seat:', pricePerSeat);
+  console.log('From Order:', fromOrder);
+  console.log('To Order:', toOrder);
+  
+  // Redirect to passenger details page with all required parameters
+  window.location.href = `/passenger-details/${trainId}/${date}/${encodeURIComponent(fromStation)}/${encodeURIComponent(toStation)}/${coachClass}/${pricePerSeat}/${seatIds}?fromOrder=${fromOrder}&toOrder=${toOrder}`;
+}
+
+// ===== ALTERNATIVE: If you want to use AJAX =====
+
+
+    window.onload = displaySeats;
+  </script>
+</body>
+</html>

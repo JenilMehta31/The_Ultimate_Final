@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Railway Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+  
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">🚂 RailBook</h1>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/register">Register</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="search-card" style="max-width: 400px; margin: 3rem auto;">
+      <h3>User Login</h3>
+      
+      <% if (message) { %>
+        <div style="background: #fee; color: #c33; padding: 1rem; border-radius: 5px; margin-bottom: 1rem; text-align: center;">
+          <%= message %>
+        </div>
+      <% } %>
+
+      <form method="POST" action="/login">
+        <div class="form-group">
+          <label for="email">Email Address:</label>
+          <input 
+            type="email" 
+            id="email"
+            name="email" 
+            required
+            placeholder="Enter your email"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password:</label>
+          <input 
+            type="password" 
+            id="password"
+            name="password" 
+            required
+            placeholder="Enter your password"
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Login</button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #ecf0f1;">
+        <p style="color: #7f8c8d;">Don't have an account?</p>
+        <a href="/register" class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem;">Create Account</a>
+      </div>
+
+      <div style="text-align: center; margin-top: 1rem;">
+        <a href="/" style="color: #3498db; text-decoration: none;">← Back to Home</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

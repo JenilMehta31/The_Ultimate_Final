@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Confirmed - Railway Management System</title>
+  <link rel="stylesheet" href="/css/style.css">
+
+  <style>
+    @media print {
+      .action-buttons, .nav-container a, .no-print {
+        display: none;
+      }
+      .boarding-pass {
+        box-shadow: none;
+        border: 2px solid #000;
+        page-break-inside: avoid;
+      }
+      body {
+        background: white;
+      }
+    }
+    
+    .boarding-pass {
+      background: white;
+      border-radius: 10px;
+      padding: 0;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      overflow: hidden;
+      border: 2px solid #e0e0e0;
+    }
+    
+    .bp-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    
+    .bp-header h2 {
+      margin: 0;
+      font-size: 1.8rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    .bp-pnr {
+      background: rgba(255,255,255,0.2);
+      display: inline-block;
+      padding: 0.5rem 1.5rem;
+      border-radius: 20px;
+      margin-top: 0.5rem;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+    
+    .bp-body {
+      padding: 2rem;
+    }
+    
+    .journey-info {
+      display: grid;
+      grid-template-columns: 2fr auto 2fr;
+      gap: 1rem;
+      align-items: center;
+      background: #f8f9fa;
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+      border-left: 4px solid #3498db;
+    }
+    
+    .station {
+      text-align: center;
+    }
+    
+    .station-name {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #2c3e50;
+      margin-bottom: 0.5rem;
+    }
+    
+    .station-time {
+      font-size: 1.5rem;
+      color: #3498db;
+      font-weight: 600;
+    }
+    
+    .station-date {
+      color: #7f8c8d;
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+    
+    .journey-arrow {
+      text-align: center;
+      color: #3498db;
+      font-size: 2rem;
+      font-weight: bold;
+    }
+    
+    .passenger-card {
+      background: #ffffff;
+      border: 2px solid #e3f2fd;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .passenger-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px dashed #e0e0e0;
+    }
+    
+    .passenger-name {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    
+    .seat-number {
+      background: #3498db;
+      color: white;
+      padding: 0.5rem 1.5rem;
+      border-radius: 25px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+    
+    .passenger-details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+    
+    .detail-item {
+      text-align: center;
+    }
+    
+    .detail-label {
+      font-size: 0.8rem;
+      color: #7f8c8d;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+    }
+    
+    .detail-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+    
+    .id-masked {
+      font-family: monospace;
+      letter-spacing: 2px;
+    }
+    
+    .qr-section {
+      background: #f8f9fa;
+      padding: 1.5rem;
+      border-radius: 8px;
+      text-align: center;
+      margin-top: 2rem;
+      border: 2px dashed #3498db;
+    }
+    
+    .important-info {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      padding: 1rem;
+      border-radius: 5px;
+      margin-top: 2rem;
+    }
+    
+    @media (max-width: 768px) {
+      .journey-info {
+        grid-template-columns: 1fr;
+      }
+      .journey-arrow {
+        transform: rotate(90deg);
+      }
+      .passenger-details {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar no-print">
+    <div class="nav-container">
+      <h1 class="logo">🚂 RailBook</h1>
+      <div class="nav-links">
+        <span>Welcome, <%= user.email %></span>
+        <a href="/logout">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Success Message -->
+    <div class="no-print" style="text-align: center; margin-bottom: 2rem;">
+      <div class="success-icon" style="margin: 0 auto;">✓</div>
+      <h2 style="color: #27ae60; font-size: 2rem; margin: 1rem 0;">Booking Confirmed!</h2>
+      <p style="color: #7f8c8d; font-size: 1.1rem;">Your ticket has been successfully booked</p>
+    </div>
+
+    <!-- Boarding Pass -->
+    <div class="boarding-pass">
+      <div class="bp-header">
+        <h2>🚂 INDIAN RAILWAYS - E-TICKET</h2>
+        <div class="bp-pnr">PNR: <%= booking.id %></div>
+      </div>
+
+      <div class="bp-body">
+        <!-- Train Information -->
+        <div style="background: #e3f2fd; padding: 1rem; border-radius: 8px; margin-bottom: 2rem;">
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; font-size: 0.95rem;">
+            <div>
+              <span style="color: #7f8c8d;">TRAIN NAME</span>
+              <div style="font-weight: 600; color: #2c3e50; font-size: 1.1rem;"><%= booking.train_name %></div>
+            </div>
+            <div>
+              <span style="color: #7f8c8d;">TRAIN NUMBER</span>
+              <div style="font-weight: 600; color: #2c3e50; font-size: 1.1rem;"><%= booking.train_number %></div>
+            </div>
+            <div>
+              <span style="color: #7f8c8d;">CLASS</span>
+              <div style="font-weight: 600; color: #2c3e50;"><%= booking.coach_class || 'N/A' %></div>
+            </div>
+            <div>
+              <span style="color: #7f8c8d;">BOOKING DATE</span>
+              <div style="font-weight: 600; color: #2c3e50;"><%= new Date(booking.booking_date).toLocaleDateString('en-IN') %></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Journey Details -->
+        <div class="journey-info">
+          <div class="station">
+            <div class="station-name"><%= booking.source %></div>
+            <div class="station-time"><%= booking.departure_time %></div>
+            <div class="station-date"><%= new Date(booking.journey_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %></div>
+          </div>
+          
+          <div class="journey-arrow">→</div>
+          
+          <div class="station">
+            <div class="station-name"><%= booking.destination %></div>
+            <div class="station-time"><%= booking.arrival_time %></div>
+            <div class="station-date">
+  <%= new Date(booking.arrival_date || booking.journey_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %>
+  <% 
+    const depDate = new Date(booking.journey_date);
+    const arrDate = new Date(booking.arrival_date || booking.journey_date);
+    const daysDiff = Math.floor((arrDate - depDate) / (1000 * 60 * 60 * 24));
+    if (daysDiff > 0) {
+  %>
+    <span style="color: #e74c3c; font-weight: 600; margin-left: 0.5rem;">(+<%= daysDiff %> day<%= daysDiff > 1 ? 's' : '' %>)</span>
+  <% } %>
+</div>
+          </div>
+        </div>
+
+        <!-- Passenger Details -->
+        <h3 style="color: #2c3e50; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid #3498db;">
+          Passenger Details
+        </h3>
+
+        <% if (passengers && passengers.length > 0) { %>
+          <% passengers.forEach((passenger, index) => { %>
+            <div class="passenger-card">
+              <div class="passenger-header">
+                <div>
+                  <div class="passenger-name"><%= passenger.passenger_name %></div>
+                  <div style="color: #7f8c8d; font-size: 0.9rem; margin-top: 0.25rem;">
+                    <%= passenger.age %> Years | <%= passenger.gender %>
+                  </div>
+                </div>
+                <div class="seat-number">
+                  Seat <%= passenger.seat_number %>
+                </div>
+              </div>
+
+              <div class="passenger-details">
+                <div class="detail-item">
+                  <div class="detail-label">Berth Preference</div>
+                  <div class="detail-value"><%= passenger.berth_preference || 'Not Specified' %></div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label">Meal</div>
+                  <div class="detail-value"><%= passenger.meal_preference === 'None' ? 'No Meal' : passenger.meal_preference %></div>
+                </div>
+                <div class="detail-item">
+                  <div class="detail-label"><%= passenger.id_type %></div>
+                  <div class="detail-value id-masked">
+                    <%= passenger.id_masked %>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% }); %>
+        <% } else { %>
+          <p style="text-align: center; color: #7f8c8d; padding: 2rem; background: #f8f9fa; border-radius: 8px;">
+            Passenger details not available
+          </p>
+        <% } %>
+
+        <!-- Payment Information with GST Breakdown -->
+        <div style="background: #d4edda; border-left: 4px solid #28a745; padding: 1.5rem; border-radius: 8px; margin-top: 2rem;">
+          <h4 style="margin: 0 0 1rem 0; color: #155724; font-size: 1.1rem;">Payment Details</h4>
+          
+          <!-- Amount Breakdown -->
+          <div style="background: white; padding: 1rem; border-radius: 5px; margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px dashed #ddd;">
+              <span style="color: #155724;">Base Fare:</span>
+              <span style="font-weight: 600; color: #155724;">₹<%= booking.base_amount %></span>
+            </div>
+            
+            <% if (booking.meal_amount && parseFloat(booking.meal_amount) > 0) { %>
+            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px dashed #ddd;">
+              <span style="color: #155724;">Meal Charges:</span>
+              <span style="font-weight: 600; color: #155724;">₹<%= booking.meal_amount %></span>
+            </div>
+            <% } %>
+            
+            <% if (booking.gst_amount && parseFloat(booking.gst_amount) > 0) { %>
+            <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px dashed #ddd;">
+              <span style="color: #e67e22;">GST (5%):</span>
+              <span style="font-weight: 600; color: #e67e22;">₹<%= booking.gst_amount %></span>
+            </div>
+            <% } %>
+            
+            <div style="display: flex; justify-content: space-between; padding: 0.75rem 0; margin-top: 0.5rem; border-top: 2px solid #28a745;">
+              <strong style="color: #155724; font-size: 1.1rem;">Total Amount Paid:</strong>
+              <strong style="font-weight: 600; font-size: 1.3rem; color: #28a745;">₹<%= booking.amount %></strong>
+            </div>
+          </div>
+
+          <!-- Payment Method and Status -->
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; text-align: center;">
+            <div>
+              <div style="color: #155724; font-size: 0.85rem;">PAYMENT METHOD</div>
+              <div style="font-weight: 600; color: #155724; margin-top: 0.25rem;">
+                <%= booking.payment_method ? booking.payment_method.replace('_', ' ').toUpperCase() : 'N/A' %>
+              </div>
+            </div>
+            <div>
+              <div style="color: #155724; font-size: 0.85rem;">STATUS</div>
+              <div style="font-weight: 600; color: #28a745; margin-top: 0.25rem;">✓ CONFIRMED</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Code Section -->
+        <div class="qr-section">
+          <div style="font-size: 0.9rem; color: #7f8c8d; margin-bottom: 0.5rem;">SCAN FOR VERIFICATION</div>
+          <div style="font-size: 3rem; margin: 1rem 0;">📱</div>
+          <div style="font-family: monospace; color: #2c3e50; font-weight: 600;">PNR: <%= booking.id %></div>
+        </div>
+
+        <!-- Important Information -->
+        <div class="important-info">
+          <strong style="color: #856404;">⚠️ Important Instructions:</strong>
+          <ul style="margin: 0.5rem 0 0 1.5rem; color: #856404; font-size: 0.9rem;">
+            <li>Please carry a valid government-issued ID proof during travel</li>
+            <li>Report to the station at least 30 minutes before departure</li>
+            <li>Keep this e-ticket ready for inspection</li>
+            <li>Cancellation allowed up to 24 hours before departure</li>
+            <% if (booking.gst_amount && parseFloat(booking.gst_amount) > 0) { %>
+            <li>GST @ 5% has been applied as per government regulations for AC classes</li>
+            <% } %>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons no-print" style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+      <button class="btn btn-primary" style="flex: 1; min-width: 200px; padding: 1rem;" onclick="window.print()">
+        🖨️ Print Ticket
+      </button>
+      <a href="/search" class="btn btn-secondary" style="flex: 1; min-width: 200px; padding: 1rem; text-align: center;">
+        Book Another Ticket
+      </a>
+      <a href="/" class="btn btn-secondary" style="flex: 1; min-width: 200px; padding: 1rem; text-align: center;">
+        Back to Home
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('print') === 'true') {
+      window.onload = function() {
+        setTimeout(() => window.print(), 500);
+      };
+    }
+  </script>
+</body>
+</html>
